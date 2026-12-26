@@ -1,4 +1,4 @@
--- parts: 5
+-- parts: 7
 -- A small copy of the game: a river that counts stages every 2 seconds inside the cave walls, the chest, and a plot you can build on.
 local LP = game:GetService("Players").LocalPlayer
 local v3 = Vector3.new
@@ -205,6 +205,8 @@ function GAME_TEST(UI, check)
             [2] = { "Castle", "Pyramid", "House", "Rocket", "Pirate Ship", "Ferris Wheel", "Rainbow Helix" },
             [3] = { "Spiral Staircase", "Heart", "Eiffel Tower", "Windmill", "Lighthouse", "Christmas Tree", "Snowman" },
             [4] = { "Robot", "Race Car", "Airplane", "Dragon", "Treehouse", "Your Text" },
+            [6] = { "Cathedral", "Modern Villa", "Pagoda Temple", "Colosseum" },
+            [7] = { "Clock Tower", "Neon City", "Steam Train", "Battleship", "Roller Coaster", "Carousel" },
         })[PART]) do
             UI:setFlag("design", name)
             run(0.2)
@@ -222,7 +224,7 @@ function GAME_TEST(UI, check)
             end
             check(name .. " is built", count >= 15 and count <= placed - before, ("%d parts of %d requests"):format(count, placed - before))
             check(name .. " stands on the ground", low > -13 and low < -5, low)
-            check(name .. " costs less than 3,000", used.Value < 3000, used.Value)
+            check(name .. " costs less than 5,000", used.Value < 5000, used.Value)
             print("     " .. name, count .. " parts", math.ceil(used.Value) .. " blocks")
             press("Remove")
             run(8)

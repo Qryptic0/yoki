@@ -52,7 +52,7 @@ do
     enum("PathWaypointAction", "Walk Jump")
     enum("HumanoidRigType", "R6 R15")
     enum("MouseBehavior", "Default LockCenter LockCurrentPosition")
-    enum("Material", "Air Plastic Neon Sand Water Grass")
+    enum("Material", "Air Plastic SmoothPlastic Neon Sand Water Grass")
     OverlapParams = { new = function() return {} end }
     CLASS.UserInputService.MouseBehavior = Enum.MouseBehavior.Default
 
@@ -60,6 +60,11 @@ do
         ModuleScript = {}, LocalScript = {}, Folder = {}, StringValue = { Value = "" }, NumberValue = { Value = 0 }, BoolValue = { Value = false },
         UnreliableRemoteEvent = {}, BindableEvent = {}, SurfaceGui = {}, Sound = { Volume = 1, SoundId = "" }, MeshPart = { CFrame = CFrame.new() },
     }) do CLASS[class] = CLASS[class] or props end
+    -- pictures of 3D things in a window
+    CLASS.ViewportFrame = table.clone(CLASS.Frame)
+    for key, value in pairs({ Ambient = Color3.new(), LightColor = Color3.new(), LightDirection = v3(), CurrentCamera = false }) do CLASS.ViewportFrame[key] = value end
+    CLASS.UIGridLayout = CLASS.UIGridLayout or { CellSize = UDim2.new(), CellPadding = UDim2.new(), SortOrder = Enum.SortOrder.Name }
+    ISA.GuiObject.ViewportFrame, EVENTS.ViewportFrame = 1, EVENTS.Frame
     ISA.ValueBase = { IntValue = 1, StringValue = 1, NumberValue = 1, BoolValue = 1 }
     ISA.BasePart = { Part = 1, MeshPart = 1 }
     for key, value in pairs({ Size = v3(2, 2, 1), Material = Enum.Material.Plastic, LocalTransparencyModifier = 0 }) do CLASS.Part[key] = value end
