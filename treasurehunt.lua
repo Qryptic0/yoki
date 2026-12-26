@@ -32,7 +32,7 @@ local LocalPlayer = Players.LocalPlayer
 local UI = CoolGUI.new({
     title        = "Treasure Hunt",
     subtitle     = "Digs, sells and rebirths for you",
-    version      = "v1.19",
+    version      = "v1.20",
     glyph        = "T",
     theme        = "obsidian",
     configFolder = "TreasureHuntSimulator",
@@ -181,7 +181,9 @@ end
 local known, gone, chests = {}, {}, {}
 local sent = {} -- the blocks the farm has hit. Not a weak table: Roblox drops objects from those while they still exist
 local around = {} -- block -> names of the places that breaking it uncovers
-local chestsOpened = 0
+-- opened = chests so far. The rest is for the way straight down: margin = extra seconds between two hits (one that comes
+-- too early is lost), reply = seconds until the server shows the next block, fresh = blocks came or went since the last look
+local sink = { opened = 0, on = false, margin = 0.01, good = 0, reply = nil, fresh = true, look = 0 }
 local function placeOf(name) -- "12, -8.5, 30" back to a position
     local x, y, z = name:match("^(.-), (.-), (.-)$")
     x, y, z = tonumber(x), tonumber(y), tonumber(z)
@@ -197,10 +199,19 @@ if ready then
     for _, v in ipairs(Gone:GetChildren()) do known[v.Name], gone[v.Name] = true, placeOf(v.Name) end
     UI:track(Sand.ChildAdded:Connect(function(b)
         known[b.Name] = true
+        sink.fresh = true
         task.defer(function() if b.Parent == Sand then addBlock(b) end end)
     end))
     UI:track(Sand.ChildRemoved:Connect(function(b)
-        if chests[b] and sent[b] then chestsOpened += 1 end
+        if chests[b] and sent[b] then sink.opened += 1 end
+        local s = sent[b]
+        if s and s.count == 1 and s.time then
+            local t = math.min(os.clock() - s.time, 0.6)
+            sink.reply = sink.reply and sink.reply * 0.8 + t * 0.2 or t
+            sink.good += 1
+            if sink.good >= 60 then sink.good, sink.margin = 0, math.max(0, sink.margin - 0.005) end
+        end
+        sink.fresh = true
         chests[b], sent[b], around[b] = nil, nil, nil
         if not gone[b.Name] then known[b.Name] = nil end
     end))
@@ -274,7 +285,10 @@ local function left(b)
             if s.count == 1 then seenBonus = extra end
             s.count, s.seen = math.max(0, s.count - math.max(1, math.floor(drop / power + 0.5))), h
         end
-        if os.clock() - s.time > 1.2 then s.count = 0 end
+        if os.clock() - s.time > (sink.on and sink.reply and math.clamp(sink.reply * 2 + 0.05, 0.25, 1.2) or 1.2) then
+            if sink.on and s.count > 0 then sink.margin, sink.good = math.min(0.05, sink.margin + 0.01), 0 end -- it got lost
+            s.count = 0
+        end
         return h - s.count * power, h
     end
     return h, h
@@ -649,7 +663,7 @@ local nextHit = 0
 local function hit(tool, b)
     local speed = pause(config(tool, "AttackLength") or 1)
     local t = os.clock()
-    nextHit = (t - nextHit < speed and nextHit or t) + speed
+    nextHit = sink.on and t + speed + sink.margin or (t - nextHit < speed and nextHit or t) + speed
     local s = sent[b]
     local health = b:FindFirstChild("Health")
     if not s then s = { count = 0, seen = health.Value } sent[b] = s end
@@ -936,6 +950,7 @@ end
 local LOWEST = -49800 -- below -50,000 Roblox removes your character
 local HEALTH = { { 100, 5 }, { 200, 50 }, { 300, 150 }, { 666, 500 }, { 900, 1500 }, { 1300, 3000 }, { 2000, 5000 }, { 5000, 10000 }, { math.huge, 50000 } }
 local function answer() -- seconds until the server shows the next block
+    if sink.reply then return sink.reply end
     local ok, ping = pcall(function() return LocalPlayer:GetNetworkPing() end)
     return ok and type(ping) == "number" and ping + 0.1 or 0.25
 end
@@ -1369,6 +1384,7 @@ local lastShop, warned = 0, false
 local function step()
     local _, _, root = parts()
     if not (ready and me and root) then return end
+    sink.on = on.depth
     if busy() and not home then home, homeCollapse = realPos(root), collapsed end
     if not busy() then
         if home then letGo(dive ~= nil and dive.collapse == collapsed and not zone.over) end -- the depth digger leaves you at the bottom
@@ -1405,6 +1421,20 @@ local function step()
     end
     warned = false
     power = (config(tool, "BlockDamage") or 1) + petPower() + bonus
+    if on.depth and dive then -- looks every frame, and hits as soon as the next block shows up
+        local stop = os.clock() + 0.25
+        repeat
+            local t = os.clock()
+            if t >= nextHit and t >= settle and (sink.fresh or t - sink.look > 0.05) then
+                sink.fresh, sink.look = false, t
+                local b = digDown()
+                if not dive then return end
+                if b and os.clock() >= settle and inReach(b.Position) and serverSees(b.Position) then return hit(tool, b) end
+            end
+            task.wait()
+        until os.clock() > stop or not (on.depth and spot and tool.Parent and UI:isAlive())
+        return
+    end
     if os.clock() < nextHit or os.clock() < settle then return end
     local b
     if on.depth or not on.bestRubies then
@@ -2059,7 +2089,7 @@ do
         local open = perMin or 800 -- what was measured on a live server
         local coins, rubies = perMinute(2), perMinute(3)
         sums.setMany({
-            time = clock(os.clock() - begun), coins = short(earned), rubies = short(gems), chests = tostring(chestsOpened), crates = tostring(opened),
+            time = clock(os.clock() - begun), coins = short(earned), rubies = short(gems), chests = tostring(sink.opened), crates = tostring(opened),
             rebirths = tostring(me.rebirths - firstRebirths), coinsH = coins and short(coins * 60) or "...", rubiesH = rubies and short(rubies * 60) or "...",
             speed = perMin and ("%.0f"):format(perMin) or "-",
         })
