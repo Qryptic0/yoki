@@ -34,6 +34,8 @@ local GAMES = {
         has = { "speedOn", "fly", "noclip", "esp" } },
     [10766075166] = { name = "Ascendia Online", url = "https://raw.githubusercontent.com/Qryptic0/yoki/main/ascendia_online.lua",
         has = { "esp" } },
+    [210851291] = { name = "Build A Boat For Treasure", url = "https://raw.githubusercontent.com/Qryptic0/yoki/main/build_a_boat_for_treasure.lua",
+        has = { "speedOn", "fly", "noclip", "esp" } },
 }
 local HUB_URL = "https://raw.githubusercontent.com/Qryptic0/yoki/main/hub.lua"
 local DEFAULT = { name = "Yoki", url = "https://raw.githubusercontent.com/Qryptic0/yoki/main/universal.lua" }
